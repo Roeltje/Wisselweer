@@ -592,11 +592,44 @@ def vehicle_advice_ics(
         description=tr(f"ical.{advice.direction.value}"),
         remind_days=vehicle.prep_days,
     )
+    return _ics_response(body, f"wisselweer-{vehicle_id}.ics")
+
+
+@router.get("/vehicles/{vehicle_id}/appointments/{appointment_id}.ics")
+def appointment_ics(
+    request: Request, vehicle_id: int, appointment_id: int, factory: Factory
+) -> Response:
+    """Agenda-item voor een garage-afspraak met een tijdstip (niet als die is uitgevoerd of geannuleerd)."""
+    tr = views.make_tr(current_locale(request))
+    with session_scope(factory) as s:
+        vehicle = get_vehicle_or_404(s, vehicle_id)
+        appt = garage_svc.get_appointment(s, appointment_id)
+        if appt.vehicle_id != vehicle_id:
+            raise NotFoundError("afspraak niet gevonden")
+        garage = garage_svc.get_garage(s, appt.garage_id)
+    if appt.appointment_at is None or appt.status not in views.CALENDAR_STATUSES:
+        raise NotFoundError("geen tijdstip")
+    description = tr(f"ical.appointment.{appt.target_direction.value}", garage=garage.name)
+    if appt.notes:
+        description += "\n\n" + appt.notes
+    body = ical.appointment_event(
+        appointment_id=appointment_id,
+        start=appt.appointment_at,
+        summary=tr("ical.summary", vehicle=vehicle.name),
+        description=description,
+        location=", ".join(p for p in (garage.name, garage.address) if p),
+    )
+    return _ics_response(body, f"wisselweer-afspraak-{appointment_id}.ics")
+
+
+def _ics_response(body: str, filename: str) -> Response:
+    # `inline`: Safari (iOS/macOS) biedt dan direct "Voeg toe aan agenda" aan in plaats van een
+    # download; andere browsers bewaren het bestand nog steeds onder deze naam.
     return Response(
         body,
         media_type="text/calendar; charset=utf-8",
         headers={
-            "Content-Disposition": f'attachment; filename="wisselweer-{vehicle_id}.ics"',
+            "Content-Disposition": f'inline; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
         },
@@ -1572,6 +1605,12 @@ def appointment_fields(tr: Any, garages: list[Any]) -> list[Field]:
         ),
         Field("period_start", "appointment.period_start", kind="date"),
         Field("period_end", "appointment.period_end", kind="date"),
+        Field(
+            "appointment_at",
+            "appointment.at_known",
+            kind="datetime-local",
+            help="appointment.at_known_help",
+        ),
         Field("notes", "appointment.notes", kind="textarea"),
     ]
 
@@ -1588,9 +1627,14 @@ def appointment_create(
     direction = p.choice("direction", Direction)
     start, end = p.date("period_start"), p.date("period_end")
     notes = p.text("notes", max_len=2000)
+    at_raw = form.get("appointment_at")
+    at_local = parse_local_datetime(at_raw) if at_raw else None
+    if at_raw and at_local is None:
+        p.fail("appointment_at", "error.invalid")
     if not p.errors and garage and direction:
         try:
             with session_scope(factory) as s:
+                v = get_vehicle_or_404(s, vehicle_id)
                 garage_svc.create_appointment(
                     s,
                     AppointmentIn(
@@ -1601,6 +1645,7 @@ def appointment_create(
                         target_period_end=end,
                         notes=notes,
                     ),
+                    appointment_at=to_utc(at_local, v.timezone) if at_local else None,
                 )
             flash(request, tr("flash.appointment_created"))
         except (InvalidOperation, NotFoundError) as exc:

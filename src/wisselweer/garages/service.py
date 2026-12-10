@@ -113,7 +113,10 @@ def _a_out(a: Appointment) -> AppointmentOut:
     )
 
 
-def create_appointment(session: Session, data: AppointmentIn) -> AppointmentOut:
+def create_appointment(
+    session: Session, data: AppointmentIn, appointment_at: datetime | None = None
+) -> AppointmentOut:
+    """Nieuwe afspraak; met een tijdstip (de afspraak staat al) meteen als bevestigd."""
     if session.get(Vehicle, data.vehicle_id) is None:
         raise NotFoundError("voertuig niet gevonden")
     _garage(session, data.garage_id)
@@ -126,7 +129,8 @@ def create_appointment(session: Session, data: AppointmentIn) -> AppointmentOut:
     now = datetime.now(UTC)
     a = Appointment(
         **data.model_dump(),
-        status=AppointmentStatus.NOT_PLANNED,
+        status=AppointmentStatus.CONFIRMED if appointment_at else AppointmentStatus.NOT_PLANNED,
+        appointment_at=appointment_at,
         created_at=now,
         updated_at=now,
     )

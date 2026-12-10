@@ -575,7 +575,7 @@ def test_advice_ics_is_calendar_or_404(web):
     assert r.status_code in (200, 404)
     if r.status_code == 200:
         assert r.headers["content-type"].startswith("text/calendar")
-        assert "attachment" in r.headers["content-disposition"]
+        assert r.headers["content-disposition"].startswith("inline")
         assert r.text.startswith("BEGIN:VCALENDAR") and "Banden wisselen:" in r.text
         assert f'href="/vehicles/{vid}/advice.ics"' in web.get(f"/vehicles/{vid}").text
 
@@ -608,3 +608,68 @@ def test_advice_ics_with_fixed_advice(app, web):
         assert f'href="/vehicles/{vid}/advice.ics"' in page and "Zet in agenda" in page
     finally:
         app.dependency_overrides.pop(get_advice_service, None)
+
+
+def _garage_vehicle(web) -> int:
+    r = web.post(
+        "/garages/new",
+        {"name": "Garage Agenda", "address": "Straat 1, Ergens", "lead_time_days": "3"},
+    )
+    assert r.status_code == 303
+    return create_vehicle(web)
+
+
+def test_appointment_with_time_is_confirmed_and_has_calendar_item(web):
+    vid = _garage_vehicle(web)
+    r = web.post(
+        f"/vehicles/{vid}/appointments",
+        {
+            "garage_id": "1",
+            "direction": "to_winter",
+            "appointment_at": "2030-11-20T08:30",
+            "notes": "Ook ventielen",
+        },
+    )
+    assert r.status_code == 303
+    page = web.get(f"/vehicles/{vid}").text
+    assert "Bevestigd" in page
+    assert f'href="/vehicles/{vid}/appointments/1.ics"' in page
+    r = web.get(f"/vehicles/{vid}/appointments/1.ics")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+    assert r.headers["content-disposition"].startswith("inline")
+    # 08:30 in Amsterdam (wintertijd) is 07:30 UTC, een uur lang, herinnering een dag vooraf
+    assert "DTSTART:20301120T073000Z" in r.text and "DTEND:20301120T083000Z" in r.text
+    assert "TRIGGER:-P1D" in r.text and "UID:wisselweer-appointment-1@wisselweer" in r.text
+    unfolded = r.text.replace("\r\n ", "")
+    assert "LOCATION:Garage Agenda\\, Straat 1\\, Ergens" in unfolded
+    assert "Afspraak bij Garage Agenda: wisselen naar winterbanden" in unfolded
+    assert "Ook ventielen" in unfolded
+    # een andere auto kan deze afspraak niet ophalen
+    other = create_vehicle(web, name="Andere")
+    assert web.get(f"/vehicles/{other}/appointments/1.ics").status_code == 404
+
+
+def test_appointment_without_time_or_cancelled_has_no_calendar_item(web):
+    vid = _garage_vehicle(web)
+    web.post(f"/vehicles/{vid}/appointments", {"garage_id": "1", "direction": "to_winter"})
+    page = web.get(f"/vehicles/{vid}").text
+    assert "Niet gepland" in page and "appointments/1.ics" not in page
+    assert web.get(f"/vehicles/{vid}/appointments/1.ics").status_code == 404
+
+    web.post(
+        f"/vehicles/{vid}/appointments",
+        {"garage_id": "1", "direction": "to_winter", "appointment_at": "2030-11-20T08:30"},
+    )
+    web.post(f"/vehicles/{vid}/appointments/2/status", {"status": "cancelled"})
+    assert "appointments/2.ics" not in web.get(f"/vehicles/{vid}").text
+    assert web.get(f"/vehicles/{vid}/appointments/2.ics").status_code == 404
+
+
+def test_appointment_invalid_time_is_rejected(web):
+    vid = _garage_vehicle(web)
+    r = web.post(
+        f"/vehicles/{vid}/appointments",
+        {"garage_id": "1", "direction": "to_winter", "appointment_at": "morgen"},
+    )
+    assert r.status_code == 303
+    assert "Niet gepland" not in web.get(f"/vehicles/{vid}").text

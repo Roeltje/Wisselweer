@@ -212,6 +212,8 @@
  "appointment.notes": "Notities",
  "appointment.change_status": "Nieuwe status",
  "appointment.at": "Tijdstip (bij bevestigd)",
+ "appointment.at_known": "Tijdstip (als de afspraak al staat)",
+ "appointment.at_known_help": "Vul je dit in, dan staat de afspraak meteen op bevestigd en kun je hem in je agenda zetten.",
  "appointment.need_garage": "Voeg eerst een garage toe.",
  "appointment.status.not_planned": "Niet gepland",
  "appointment.status.to_request": "Nog aanvragen",
@@ -463,5 +465,8 @@
  "rdw.recall_advice": "Neem contact op met je merkdealer om het herstel in te plannen.",
  "ical.summary": "Banden wisselen: {vehicle}",
  "ical.to_winter": "Wissel naar winterbanden (of all-season). Advies van Wisselweer, controleer het actuele advies in de app.",
- "ical.to_summer": "Wissel naar zomerbanden. Advies van Wisselweer, controleer het actuele advies in de app."
+ "ical.to_summer": "Wissel naar zomerbanden. Advies van Wisselweer, controleer het actuele advies in de app.",
+ "ical.appointment.to_winter": "Afspraak bij {garage}: wisselen naar winterbanden (of all-season).",
+ "ical.appointment.to_summer": "Afspraak bij {garage}: wisselen naar zomerbanden.",
+ "ical.appointment.none": "Afspraak bij {garage}: banden wisselen."
 }

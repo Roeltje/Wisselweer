@@ -38,7 +38,7 @@
       <p class="headline">{{ adv.heading }}</p>
       {% if adv.date_line %}<p class="when">{{ adv.date_line }}</p>{% endif %}
       {% if adv.plan_by %}<p class="plan">{{ icon('calendar', 16) }} {{ adv.plan_by }}</p>{% endif %}
-      {% if adv.calendar %}<p class="plan-cal"><a href="/vehicles/{{ v.id }}/advice.ics" download>{{ t('advice.calendar') }}</a></p>{% endif %}
+      {% if adv.calendar %}<p class="plan-cal"><a href="/vehicles/{{ v.id }}/advice.ics">{{ t('advice.calendar') }}</a></p>{% endif %}
     {% endif %}
     {% for n in adv.notices %}<p class="notice">{{ icon('cloud', 16) }} {{ n }}</p>{% endfor %}
 
@@ -210,6 +210,7 @@
           {{ a.garage_name }}{% if a.period %} · {{ a.period }}{% endif %}{% if a.at %} · {{ a.at }}{% endif %}
         </p>
         {% if a.notes %}<p class="small">{{ a.notes }}</p>{% endif %}
+        {% if a.calendar %}<p class="small"><a href="/vehicles/{{ v.id }}/appointments/{{ a.id }}.ics">{{ icon('calendar', 16) }} {{ t('advice.calendar') }}</a></p>{% endif %}
         {% if a.mailto %}<p><a class="btn btn-small" href="{{ a.mailto }}">{{ t('appointment.request') }}</a></p>{% endif %}
       </div>
       {% if a.next_statuses %}

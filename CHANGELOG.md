@@ -6,6 +6,12 @@ Hoe een release gemaakt wordt: [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Nieuw
+- **Garage-afspraak in je agenda**: een afspraak met een tijdstip krijgt een eigen "Zet in agenda" (`.ics`, een uur, met de garage als locatie en een herinnering een dag vooraf). Bij een nieuwe afspraak kun je het tijdstip direct invullen; de afspraak staat dan meteen op bevestigd.
+
+### Gewijzigd
+- **Zet in agenda** opent het agenda-item direct (Safari op iPhone en Mac: "Voeg toe aan agenda") in plaats van het als download op te slaan.
+
 ## [0.3.0] - 2026-11
 
 Betere uitleg en een rustiger landelijk advies; sneeuw of ijzel op korte termijn gaat voor.
