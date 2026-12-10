@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from wisselweer.web.ical import advice_event
+from wisselweer.web.ical import advice_event, appointment_event
 
 
 def test_event_is_valid_all_day_with_reminder_and_escaping():
@@ -39,3 +39,28 @@ def test_long_lines_are_folded_without_splitting_characters():
     assert any(line.startswith(" ") for line in raw)
     unfolded = ics.replace("\r\n ", "")
     assert "SUMMARY:" + "é" * 100 in unfolded and "TRIGGER:-P0DT15H" in unfolded
+
+
+def test_appointment_event_is_timed_in_utc_with_location():
+    ics = appointment_event(
+        appointment_id=5,
+        start=datetime(2026, 12, 12, 9, 15, tzinfo=UTC),
+        summary="Banden wisselen: Auto",
+        description="Afspraak bij Garage",
+        location="Garage, Straat 1",
+        now=datetime(2026, 12, 10, tzinfo=UTC),
+    )
+    assert "DTSTART:20261212T091500Z\r\n" in ics and "DTEND:20261212T101500Z\r\n" in ics
+    assert "LOCATION:Garage\\, Straat 1\r\n" in ics
+    assert "TRIGGER:-P1D\r\n" in ics and "TRANSP:TRANSPARENT" not in ics
+    assert "UID:wisselweer-appointment-5@wisselweer\r\n" in ics
+
+
+def test_appointment_event_without_location():
+    ics = appointment_event(
+        appointment_id=1,
+        start=datetime(2026, 12, 12, 9, tzinfo=UTC),
+        summary="x",
+        description="y",
+    )
+    assert "LOCATION" not in ics

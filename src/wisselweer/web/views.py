@@ -282,6 +282,12 @@ def last_weather(
     }
 
 
+# Afspraken met een tijdstip die nog moeten plaatsvinden: daarvoor biedt de app een agenda-item aan.
+CALENDAR_STATUSES = frozenset(
+    set(AppointmentStatus) - {AppointmentStatus.DONE, AppointmentStatus.CANCELLED}
+)
+
+
 def appointment_view(
     a: AppointmentOut, garages: dict[int, GarageOut], locale: str, tz: ZoneInfo
 ) -> dict:
@@ -300,6 +306,7 @@ def appointment_view(
             else (format_date(a.target_period_start, locale) if a.target_period_start else "")
         ),
         "at": format_datetime(a.appointment_at.astimezone(tz), locale) if a.appointment_at else "",
+        "calendar": a.appointment_at is not None and a.status in CALENDAR_STATUSES,
         "notes": a.notes,
         "next_statuses": [
             (s.value, tr(f"appointment.status.{s.value}"))
